@@ -1,0 +1,6 @@
+*/data
+wandb
+__pycache__
+.idea
+
+processed_data/
