@@ -76,9 +76,9 @@ def _generate_examples(paths) -> Iterator[Tuple[str, Any]]:
 
 def get_dataset_name():
     task_name = os.environ.get('TASK_NAME', 'handover_mic')
-    demo_type = os.environ.get('DEMO_TYPE', 'demo_clean').replace("-", "_").lower()
+    robot_type = os.environ.get('ROBOT_TYPE', 'aloha-agilex').replace("-", "_").lower()
     episode_num = os.environ.get('EPISODE_NUM', '50')
-    return f"{task_name}_{demo_type}_{episode_num}"
+    return f"{task_name}_{robot_type}_{episode_num}"
 
 class RobotwinDatasetBuilder(MultiThreadedDatasetBuilder):
     """DatasetBuilder for robotwin dataset."""

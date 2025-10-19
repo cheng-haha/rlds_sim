@@ -12,19 +12,19 @@ BUILDER_SCRIPT_PATH="aloha_robotwin/robotwin_dataset_builder.py"
 
 # List of task names in snake_case format
 TASK_NAMES=(
-    "grab_roller"
-    "handover_mic"
-    "lift_pot"
-    "move_can_pot"
-    "open_laptop"
-    "pick_dual_bottles"
-    "place_object_basket"
-    "place_dual_shoes"
-    "place_phone_stand"
-    "put_bottles_dustbin"
-    "put_object_cabinet"
-    "stack_blocks_two"
-    "stack_bowls_two"
+    "place_shoe"
+    # "handover_mic"
+    # "lift_pot"
+    # "move_can_pot"
+    # "open_laptop"
+    # "pick_dual_bottles"
+    # "place_object_basket"
+    # "place_dual_shoes"
+    # "place_phone_stand"
+    # "put_bottles_dustbin"
+    # "put_object_cabinet"
+    # "stack_blocks_two"
+    # "stack_bowls_two"
 )
 
 # Loop through each task and process its dataset

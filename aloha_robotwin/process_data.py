@@ -105,17 +105,17 @@ def data_transform(path, episode_num, save_path):
 
                 camera_high_bits = image_dict["head_camera"][j]
                 camera_high = cv2.imdecode(np.frombuffer(camera_high_bits, np.uint8), cv2.IMREAD_COLOR)
-                camera_high_resized = cv2.resize(camera_high, (640, 480))
+                camera_high_resized = cv2.resize(camera_high, (256, 256))
                 cam_high.append(camera_high_resized)
 
                 camera_right_wrist_bits = image_dict["right_camera"][j]
                 camera_right_wrist = cv2.imdecode(np.frombuffer(camera_right_wrist_bits, np.uint8), cv2.IMREAD_COLOR)
-                camera_right_wrist_resized = cv2.resize(camera_right_wrist, (640, 480))
+                camera_right_wrist_resized = cv2.resize(camera_right_wrist, (256, 256))
                 cam_right_wrist.append(camera_right_wrist_resized)
 
                 camera_left_wrist_bits = image_dict["left_camera"][j]
                 camera_left_wrist = cv2.imdecode(np.frombuffer(camera_left_wrist_bits, np.uint8), cv2.IMREAD_COLOR)
-                camera_left_wrist_resized = cv2.resize(camera_left_wrist, (640, 480))
+                camera_left_wrist_resized = cv2.resize(camera_left_wrist, (256, 256))
                 cam_left_wrist.append(camera_left_wrist_resized)
 
             if j != 0:
