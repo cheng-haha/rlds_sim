@@ -13,7 +13,7 @@ DEMO_TYPE="Aloha-AgileX"
 # # The number of episodes to collect.
 EPISODE_NUM=50
 
-RAW_DATA_PATH="/inspire/hdd/ws-f4d69b29-e0a5-44e6-bd92-acf4de9990f0/public-project/chengdongzhou-240108390137/datasets/TianxingChen/RoboTwin2.0/dataset/aloha-agilex/${TASK_NAME}/${DEMO_TYPE}"
+RAW_DATA_PATH="${ROOT_DIR}/datasets/TianxingChen/RoboTwin2.0/dataset/aloha-agilex/${TASK_NAME}/${DEMO_TYPE}"
 
 # source activate RoboTwin
 # python aloha_robotwin/process_data.py ${TASK_NAME} ${DEMO_TYPE} ${EPISODE_NUM} ${RAW_DATA_PATH}
@@ -23,7 +23,7 @@ source activate rlds_env
 # The absolute path to the builder script file.
 BUILDER_SCRIPT_PATH="aloha_robotwin/robotwin_dataset_builder.py"
 
-ROOT_DIR="/inspire/hdd/ws-f4d69b29-e0a5-44e6-bd92-acf4de9990f0/public-project/chengdongzhou-240108390137"
+ROOT_DIR="${ROOT_DIR:?Please export ROOT_DIR before running this script}"
 
 DATA_PATH="${ROOT_DIR}/vla_projects/rlds_dataset_builder/processed_data/${TASK_NAME}-${DEMO_TYPE}-${EPISODE_NUM}"
 

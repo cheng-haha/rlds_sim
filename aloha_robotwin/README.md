@@ -1,197 +1,139 @@
-# RoboTwin RLDS Dataset Builder
+# ALOHA RoboTwin RLDS Dataset Builder
 
-Efficient and robust data processing pipeline for converting RoboTwin demonstrations into TFDS format for vision-language-action model training.
+将 RoboTwin 2.0 仿真数据（HDF5 格式）转换为 RLDS/TFDS 格式，供 OpenVLA / VLA-Adapter 训练使用。
 
-## Features
-
-✅ **Multi-camera support** - All 4 cameras (head, left wrist, right wrist, front)  
-✅ **Optimized image processing** - Single-stage resizing for better quality  
-✅ **Flexible instructions** - Supports both seen and unseen task descriptions  
-✅ **Robust error handling** - Graceful failures with informative logging  
-✅ **Parallel processing** - Multi-threaded TFDS conversion  
-✅ **Validation tools** - Built-in data integrity checks
-
-## Pipeline Overview
+## 目录结构
 
 ```
-Raw RoboTwin Data
-    ↓
-[process_data.py]  ← Preprocess episodes
-    ↓
-Intermediate HDF5 (256×256 images, numpy arrays)
-    ↓
-[robotwin_dataset_builder.py]  ← Build TFDS dataset
-    ↓
-TFDS Format (ready for training)
+aloha_robotwin/
+├── process_data.py                  # Step 1: 原始 HDF5 → 中间 HDF5
+├── robotwin_dataset_builder.py      # Step 2: 中间 HDF5 → RLDS/TFDS 数据集（tfds build 入口）
+├── conversion_utils.py              # 多线程 TFDS 构建基类
+├── 10tasks_process.sh               # 批量 Step 1: 处理 10 个任务的原始数据
+├── transform_10tasks.sh             # 批量 Step 2: 构建 10 个任务的 TFDS 数据集
+├── transform_alltasks.sh            # 批量 Step 2: 构建全部 40+ 任务的 TFDS 数据集
+├── robotwin_tfds_dataset_builder.sh # 单任务 Step 2 示例脚本
+├── CITATIONS.bib
+└── README.md
 ```
 
-## Quick Start
+## 数据处理流程
 
-### Step 1: Preprocess Raw Data
+整个流程分两步：**原始数据预处理** → **TFDS 构建**。
 
-```bash
-python aloha_robotwin/process_data.py \
-    <task_name> \
-    <robot_setting> \
-    <num_episodes> \
-    <raw_data_path>
+### Step 1: 原始数据预处理
+
+将 RoboTwin 原始 HDF5 数据转换为统一的中间格式。
+
+**输入格式**（RoboTwin 原始）:
 ```
-
-**Example:**
-```bash
-python aloha_robotwin/process_data.py \
-    move_can_pot \
-    aloha-agilex \
-    50 \
-    /path/to/raw/robotwin/data
-```
-
-This will create: `processed_data/move_can_pot-aloha-agilex-50/`
-
-### Step 2: Validate Processed Data (Optional)
-
-```bash
-python aloha_robotwin/validate_processed_data.py \
-    processed_data/move_can_pot-aloha-agilex-50 \
-    --verbose
-```
-
-### Step 3: Build TFDS Dataset
-
-```bash
-export ROBOTWIN_DATA_PATH="$(pwd)/processed_data/move_can_pot-aloha-agilex-50"
-export TASK_NAME="move_can_pot"
-export DEMO_TYPE="clean"
-export EPISODE_NUM="50"
-
-tfds build aloha_robotwin/robotwin_dataset_builder.py \
-    --data_dir=/path/to/tfds/output
-```
-
-### Batch Processing Multiple Tasks
-
-```bash
-bash transform_alltasks.sh
-```
-
-Edit `transform_alltasks.sh` to configure:
-- Task names
-- Robot type
-- Number of episodes
-- Input/output paths
-
-## Data Format
-
-### Input (Raw RoboTwin)
-```
-raw_data/
+dataset/{task_name}/{robot_type}_{demo_type}_{num}/
 ├── data/
-│   ├── episode0.hdf5  (joint_action, observations)
+│   ├── episode0.hdf5
 │   ├── episode1.hdf5
 │   └── ...
 └── instructions/
-    ├── episode0.json  (seen, unseen instructions)
-    ├── episode1.json
+    ├── episode0.json    # {"seen": [...], "unseen": [...]}
     └── ...
 ```
 
-### Output (Processed)
+每个原始 HDF5 包含:
+- `/joint_action/left_arm` — 左臂关节角 (T, 6)
+- `/joint_action/left_gripper` — 左夹爪 (T,)
+- `/joint_action/right_arm` — 右臂关节角 (T, 6)
+- `/joint_action/right_gripper` — 右夹爪 (T,)
+- `/observation/{camera_name}/rgb` — 相机图像（JPEG 编码）
+
+**运行方式:**
+
+```bash
+# 单任务
+python aloha_robotwin/process_data.py <task_name> <robot_type> <episode_num> <raw_data_path>
+
+# 示例
+python aloha_robotwin/process_data.py beat_block_hammer aloha-agilex 50 \
+  /path/to/dataset/beat_block_hammer/aloha-agilex_clean_50
+
+# 或者执行批量脚本（默认10 个任务，放开其它任务的注释解锁全部任务预处理）
+bash aloha_robotwin/10tasks_process.sh
 ```
-processed_data/task-setting-num/
+
+**输出格式**（中间 HDF5）:
+```
+processed_data/{task_name}-{robot_type}-{num}/
 ├── episode_0/
-│   ├── episode_0.hdf5  (actions, observations/qpos, observations/images)
+│   ├── episode_0.hdf5
 │   └── instructions.json
 ├── episode_1/
 │   └── ...
 ```
 
-### TFDS Features
+中间 HDF5 结构:
+- `/action` — (T-1, 14) float32，绝对关节位置 [left_arm(6) + left_gripper(1) + right_arm(6) + right_gripper(1)]
+- `/observations/qpos` — (T-1, 14) float32，当前关节状态
+- `/observations/images/cam_high` — 头部相机 256x256 (JPEG 编码)
+- `/observations/images/cam_left_wrist` — 左腕相机 256x256
+- `/observations/images/cam_right_wrist` — 右腕相机 256x256
 
-```python
-{
-  'steps': Dataset({
-    'observation': {
-      'image': Image(256, 256, 3),           # Head camera
-      'left_wrist_image': Image(256, 256, 3),
-      'right_wrist_image': Image(256, 256, 3),
-      'low_cam_image': Image(256, 256, 3),   # Front camera (optional)
-      'state': Tensor(14,),                  # Joint positions
-    },
-    'action': Tensor(14,),                   # Target joint positions
-    'reward': Scalar(float32),
-    'discount': Scalar(float32),
-    'is_first': Scalar(bool),
-    'is_last': Scalar(bool),
-    'is_terminal': Scalar(bool),
-    'language_instruction': Text,
-  }),
-  'episode_metadata': {
-    'file_path': Text,
-  }
-}
-```
+### Step 2: TFDS 构建
 
-## Configuration
+将中间 HDF5 转换为 RLDS/TFDS 格式（TFRecord）。
 
-### Environment Variables
+**运行方式:**
 
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `ROBOTWIN_DATA_PATH` | Path to processed data | (required) |
-| `TASK_NAME` | Task identifier | `handover_mic` |
-| `DEMO_TYPE` | Demo setting | `clean` |
-| `EPISODE_NUM` | Number of episodes | `50` |
-
-### Processing Parameters
-
-**process_data.py:**
-- Image size: 256×256 (hardcoded for consistency)
-- Cameras: Auto-detected from raw data
-- Action: Absolute joint positions (14D)
-
-**robotwin_dataset_builder.py:**
-- Workers: 40 (adjust based on available CPU)
-- Memory buffer: 80 episodes
-- Image encoding: JPEG (handled by TFDS)
-
-## Troubleshooting
-
-### Issue: Missing cameras in output
-**Solution:** Check if raw data contains all camera keys. The pipeline auto-detects available cameras.
-
-### Issue: Shape mismatch errors
-**Solution:** Run validation script to identify specific issues:
 ```bash
-python validate_processed_data.py processed_data/task-name-num/
+# 激活环境
+conda activate rlds_env
+
+# 设置环境变量
+export ROBOTWIN_DATA_PATH="processed_data/{task_name}-{robot_type}-{num}"
+export TASK_NAME="beat_block_hammer"
+export ROBOT_TYPE="aloha-agilex"
+export EPISODE_NUM=50
+
+# 构建
+tfds build aloha_robotwin/robotwin_dataset_builder.py --data_dir=/path/to/output/tfds
+
+# 或使用批量脚本
+bash aloha_robotwin/transform_10tasks.sh      # 10 个任务
+bash aloha_robotwin/transform_alltasks.sh     # 全部任务
 ```
 
-### Issue: Memory errors during TFDS build
-**Solution:** Reduce `N_WORKERS` or `MAX_PATHS_IN_MEMORY` in `robotwin_dataset_builder.py`
+**输出** RLDS 数据集结构（每个 step）:
 
-### Issue: No episodes found
-**Solution:** Verify `ROBOTWIN_DATA_PATH` is correct and contains `episode_*/episode_*.hdf5` files
+| 字段 | Shape | 类型 | 说明 |
+|------|-------|------|------|
+| `observation/image` | (256, 256, 3) | uint8 | 头部相机 |
+| `observation/left_wrist_image` | (256, 256, 3) | uint8 | 左腕相机 |
+| `observation/right_wrist_image` | (256, 256, 3) | uint8 | 右腕相机 |
+| `observation/state` | (14,) | float32 | 关节状态 |
+| `action` | (14,) | float32 | 关节动作 |
+| `reward` | scalar | float32 | 最后一步为 1.0 |
+| `language_instruction` | text | string | 随机采样的语言指令 |
 
-## Code Quality
+## 关键配置
 
-- **Type hints** for better IDE support
-- **Comprehensive docstrings** following Google style
-- **Error handling** with informative messages
-- **Progress bars** for long-running operations
-- **Logging** for debugging and monitoring
+- **数据集命名**: `{task_name}_{robot_type}_{episode_num}`（如 `beat_block_hammer_aloha_agilex_50`），由环境变量控制
+- **并行度**: `N_WORKERS=40`, `MAX_PATHS_IN_MEMORY=80`（在 `robotwin_dataset_builder.py` 中）
+- **图像尺寸**: 统一 resize 到 256x256
+- **动作维度**: 14D = left_arm(6) + left_gripper(1) + right_arm(6) + right_gripper(1)
 
-## Citation
+## 完整示例
 
-If you use this dataset builder, please cite the RoboTwin project:
+```bash
+# 1. 预处理原始数据
+conda activate RoboTwin
+python aloha_robotwin/process_data.py \
+  beat_block_hammer aloha-agilex 50 \
+  /path/to/RoboTwin2.0/dataset/beat_block_hammer/aloha-agilex_clean_50
 
-```bibtex
-@article{robotwin2024,
-  title={RoboTwin: Dual-Arm Robot Benchmark with Generative Digital Twins},
-  author={Your Name and Others},
-  journal={arXiv preprint},
-  year={2024}
-}
+# 2. 构建 TFDS
+conda activate rlds_env
+export ROBOTWIN_DATA_PATH="processed_data/beat_block_hammer-aloha-agilex-50"
+export TASK_NAME="beat_block_hammer"
+export ROBOT_TYPE="aloha-agilex"
+export EPISODE_NUM=50
+
+tfds build aloha_robotwin/robotwin_dataset_builder.py \
+  --data_dir=/path/to/datasets/tfds
 ```
-
-## License
-
-See LICENSE file in the repository root.

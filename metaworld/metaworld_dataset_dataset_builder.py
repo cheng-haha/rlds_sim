@@ -136,5 +136,5 @@ class lerobot_dataset(MultiThreadedDatasetBuilder):
     def _split_paths(self):
         """Define filepaths for data splits."""
         return {
-            "train": glob.glob("/inspire/hdd/ws-f4d69b29-e0a5-44e6-bd92-acf4de9990f0/public-project/chengdongzhou-240108390137/datasets/lerobot/hdf5/metaworld/train/*.h5"),
+            "train": glob.glob(os.path.join(os.environ.get("ROOT_DIR", ""), "datasets", "lerobot", "hdf5", "metaworld", "train", "*.h5")),
         }

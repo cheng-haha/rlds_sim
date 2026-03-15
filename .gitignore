@@ -4,3 +4,4 @@ __pycache__
 .idea
 
 processed_data/
+aloha_robotwin/process_data_oft.py

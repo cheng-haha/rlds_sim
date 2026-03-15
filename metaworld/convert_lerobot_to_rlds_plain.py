@@ -23,8 +23,8 @@ from lerobot.datasets.lerobot_dataset import LeRobotDataset
 # Constants
 TARGET_IMAGE_SIZE = (256, 256)
 DEFAULT_REPO_ID = 'lerobot/metaworld_mt50'
-DEFAULT_OUTPUT_DIR = "/inspire/hdd/ws-f4d69b29-e0a5-44e6-bd92-acf4de9990f0/public-project/chengdongzhou-240108390137/datasets/lerobot/hdf5/metaworld"
-DEFAULT_ROOT_DIR = "/inspire/hdd/ws-f4d69b29-e0a5-44e6-bd92-acf4de9990f0/public-project/chengdongzhou-240108390137/datasets/lerobot/metaworld_mt50"
+DEFAULT_OUTPUT_DIR = os.path.join(os.environ.get("ROOT_DIR", ""), "datasets", "lerobot", "hdf5", "metaworld")
+DEFAULT_ROOT_DIR = os.path.join(os.environ.get("ROOT_DIR", ""), "datasets", "lerobot", "metaworld_mt50")
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
